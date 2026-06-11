@@ -132,6 +132,12 @@
   background: var(--accent-bright);
 }
 
+.search-controls input:disabled,
+.search-controls button:disabled {
+  cursor: wait;
+  opacity: 0.72;
+}
+
 .terminal-panel {
   border: 1px solid var(--border);
   border-radius: 8px;
@@ -192,9 +198,13 @@
   background: rgb(15 23 42 / 74%);
 }
 
-.empty-state h2 {
+.empty-state h2,
+.repository-list h3 {
   margin: 0;
   color: var(--text-primary);
+}
+
+.empty-state h2 {
   font-size: clamp(1.5rem, 3vw, 2rem);
 }
 
@@ -215,6 +225,57 @@
   border: 1px solid var(--border);
   border-radius: 8px;
   background: linear-gradient(135deg, rgb(45 212 191 / 24%), rgb(148 163 184 / 6%));
+}
+
+.results-panel {
+  min-width: 0;
+}
+
+.repository-list {
+  display: grid;
+  gap: 0.9rem;
+  max-height: 26rem;
+  margin: 1.25rem 0 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+
+.repository-list li {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: rgb(255 255 255 / 3%);
+}
+
+.repository-list h3 {
+  font-size: 1rem;
+}
+
+.repository-list p {
+  margin: 0.35rem 0;
+  color: var(--text-secondary);
+}
+
+.repository-list span {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+}
+
+.repository-list a {
+  flex: 0 0 auto;
+  color: var(--accent-bright);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.repository-list a:hover {
+  text-decoration: underline;
 }
 
 @media (max-width: 800px) {
@@ -245,5 +306,9 @@
 
   .signal-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .repository-list li {
+    display: grid;
   }
 }

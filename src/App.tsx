@@ -1,6 +1,28 @@
+import { type FormEvent, useState } from 'react'
+
+import { useGitHubRepositories } from './hooks/useGitHubRepositories'
 import './App.css'
 
 function App() {
+  const [username, setUsername] = useState('')
+  const {
+    repositories,
+    isLoading,
+    error,
+    searchedUsername,
+    searchRepositories,
+  } = useGitHubRepositories()
+
+  const errorSupportingText =
+    error?.code === 'empty-username'
+      ? 'Type a username and submit the form to continue.'
+      : 'Review the username or try again when GitHub is available.'
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    void searchRepositories(username.trim())
+  }
+
   return (
     <div className="app-shell">
       <header className="site-header" aria-label="Application header">
@@ -23,7 +45,11 @@ function App() {
               repositories, languages, and project activity.
             </p>
 
-            <form className="search-form" aria-label="GitHub profile search">
+            <form
+              className="search-form"
+              aria-label="GitHub profile search"
+              onSubmit={handleSubmit}
+            >
               <label htmlFor="github-username">GitHub username</label>
               <div className="search-controls">
                 <input
@@ -33,8 +59,13 @@ function App() {
                   placeholder="octocat"
                   autoComplete="off"
                   spellCheck="false"
+                  value={username}
+                  disabled={isLoading}
+                  onChange={(event) => setUsername(event.target.value)}
                 />
-                <button type="submit">Explore repositories</button>
+                <button type="submit" disabled={isLoading}>
+                  Explore repositories
+                </button>
               </div>
             </form>
           </div>
@@ -46,23 +77,75 @@ function App() {
               <span></span>
             </div>
             <pre>
-              <code>{`profile: waiting
-repos: pending search
+              <code>{`profile: ${searchedUsername || 'waiting'}
+repos: ${isLoading ? 'loading' : `${repositories.length} loaded`}
 sort: recently updated
-status: ready`}</code>
+status: ${error ? error.code : 'ready'}`}</code>
             </pre>
           </aside>
         </section>
 
         <section className="empty-state" aria-labelledby="empty-state-title">
-          <div>
-            <p className="section-label">Initial state</p>
-            <h2 id="empty-state-title">Search for a GitHub profile to begin.</h2>
-            <p>
-              Repository results will appear here in the next stage after the
-              GitHub API integration is added.
-            </p>
-          </div>
+          {isLoading ? (
+            <div role="status" aria-live="polite">
+              <p className="section-label">Searching</p>
+              <h2 id="empty-state-title">Loading repositories...</h2>
+              <p>Requesting public repository data from GitHub.</p>
+            </div>
+          ) : error ? (
+            <div role="alert">
+              <p className="section-label">Search error</p>
+              <h2 id="empty-state-title">{error.message}</h2>
+              <p>{errorSupportingText}</p>
+            </div>
+          ) : searchedUsername && repositories.length > 0 ? (
+            <div className="results-panel">
+              <p className="section-label">Search results</p>
+              <h2 id="empty-state-title">
+                {searchedUsername} has {repositories.length} public repositories.
+              </h2>
+              <ul className="repository-list" aria-label="Repositories">
+                {repositories.map((repository) => (
+                  <li key={repository.id}>
+                    <div>
+                      <h3>{repository.name}</h3>
+                      <p>
+                        {repository.description ||
+                          'No repository description available.'}
+                      </p>
+                      <span>
+                        Language: {repository.language || 'Not specified'}
+                      </span>
+                    </div>
+                    <a
+                      href={repository.html_url}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Open repository
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : searchedUsername ? (
+            <div>
+              <p className="section-label">Search results</p>
+              <h2 id="empty-state-title">
+                This profile does not have public repositories to display.
+              </h2>
+              <p>Try another GitHub username to explore public repositories.</p>
+            </div>
+          ) : (
+            <div>
+              <p className="section-label">Initial state</p>
+              <h2 id="empty-state-title">Search for a GitHub profile to begin.</h2>
+              <p>
+                Enter a username to load the latest public repositories owned by
+                that profile.
+              </p>
+            </div>
+          )}
           <div className="signal-grid" aria-hidden="true">
             <span></span>
             <span></span>

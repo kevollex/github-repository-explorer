@@ -1,10 +1,11 @@
 # GitHub Repository Explorer
 
 GitHub Repository Explorer is a React and TypeScript frontend portfolio project
-for searching a GitHub user and exploring their public repositories.
+for searching a GitHub user and exploring their public repositories through the
+public GitHub REST API.
 
-This first stage establishes the technical foundation and responsive visual
-shell. Real GitHub API integration will be implemented in the next stage.
+The application includes asynchronous loading, empty, success, and error states
+for repository searches.
 
 ## Technology Stack
 
@@ -25,3 +26,10 @@ shell. Real GitHub API integration will be implemented in the next stage.
 - `npm run lint`: run ESLint.
 - `npm run build`: create a production build.
 - `npm run preview`: preview the production build locally.
+
+## Current Limitations
+
+- Only public repositories owned by the searched profile are requested.
+- GitHub returns a maximum of 100 repositories for each search.
+- No authentication token is stored in the frontend.
+- Unauthenticated GitHub API rate limits apply.
