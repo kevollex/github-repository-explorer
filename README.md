@@ -1,13 +1,25 @@
 # GitHub Repository Explorer
 
-GitHub Repository Explorer is a React and TypeScript frontend portfolio project
-for searching a GitHub user and exploring their public repositories through the
-public GitHub REST API.
+## Overview
 
-The application displays repository cards with asynchronous loading, empty,
-success, and error states. Loaded repositories can be explored locally with
-client-side search, language filtering, and sorting by update date, stars, or
-name.
+GitHub Repository Explorer is a responsive React and TypeScript frontend
+application for exploring a GitHub user's public repositories through the GitHub
+REST API.
+
+## Features
+
+- GitHub username search.
+- Public repository retrieval.
+- Repository cards with language, stars, forks, and updated date.
+- Repository search by name and description.
+- Language filtering.
+- Sorting by update date, stars, or name.
+- Loading, empty, success, and error states.
+- Typed error handling for API and network failures.
+- Responsive dark layout built with native CSS.
+- Automated tests with Vitest and React Testing Library.
+- GitHub Actions CI.
+- Docker support with Nginx.
 
 ## Technology Stack
 
@@ -15,24 +27,78 @@ name.
 - TypeScript
 - Vite
 - Native CSS
+- GitHub REST API
 - Vitest
 - React Testing Library
-- jsdom
-- ESLint
+- Docker
+- Nginx
+- GitHub Actions
 
-## Available Commands
-
-- `npm run dev`: start the local development server.
-- `npm run test`: run the test suite once.
-- `npm run test:watch`: run the test suite in watch mode.
-- `npm run lint`: run ESLint.
-- `npm run build`: create a production build.
-- `npm run preview`: preview the production build locally.
-
-## Current Limitations
+## API Considerations
 
 - Only public repositories owned by the searched profile are requested.
-- GitHub returns a maximum of 100 repositories for each search.
-- Local filters work only on the repositories returned by the current search.
-- No authentication token is stored in the frontend.
-- Unauthenticated GitHub API rate limits apply.
+- The frontend does not store a GitHub authentication token.
+- GitHub unauthenticated API limits apply.
+- The current request returns a maximum of 100 repositories.
+
+## Local Development
+
+```bash
+npm install
+npm run dev
+```
+
+## Available Scripts
+
+```bash
+npm run dev
+npm run test
+npm run test:watch
+npm run lint
+npm run build
+```
+
+## Docker
+
+Start the application with Docker Compose:
+
+```bash
+docker compose up --build
+```
+
+The application will be available at:
+
+```text
+http://localhost:8080
+```
+
+Stop the container:
+
+```bash
+docker compose down
+```
+
+## Testing
+
+The test suite covers API behavior, typed error mapping, asynchronous hook state,
+repository filtering and sorting, reusable components, and observable user
+interactions.
+
+## Project Structure
+
+```text
+src/
+├── api/          # GitHub REST API boundary and API tests
+├── components/   # Repository card and filter components
+├── hooks/        # Asynchronous repository search hook
+├── test/         # Vitest setup
+├── types/        # Shared TypeScript contracts
+└── utils/        # Repository filtering and sorting utilities
+```
+
+## Limitations
+
+- Public repositories only.
+- Maximum of 100 repositories per search.
+- No authentication.
+- No pagination.

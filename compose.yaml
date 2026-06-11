@@ -1,0 +1,6 @@
+services:
+  web:
+    container_name: github-repository-explorer
+    build: .
+    ports:
+      - "8080:80"
