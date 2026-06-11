@@ -42,13 +42,15 @@ body {
 }
 
 button,
-input {
+input,
+select {
   font: inherit;
 }
 
 a:focus-visible,
 button:focus-visible,
-input:focus-visible {
+input:focus-visible,
+select:focus-visible {
   outline: 3px solid var(--accent-bright);
   outline-offset: 3px;
 }

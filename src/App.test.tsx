@@ -18,16 +18,38 @@ vi.mock('./api/githubApi', async () => {
 
 const fetchGitHubRepositoriesMock = vi.mocked(fetchGitHubRepositories)
 
-const repository: GitHubRepository = {
-  id: 1,
-  name: 'repo-explorer',
-  html_url: 'https://github.com/octocat/repo-explorer',
-  description: 'Explore public repositories',
-  language: 'TypeScript',
-  stargazers_count: 8,
-  forks_count: 1,
-  updated_at: '2026-06-01T00:00:00Z',
-}
+const repositories: GitHubRepository[] = [
+  {
+    id: 1,
+    name: 'alpha-tools',
+    html_url: 'https://github.com/octocat/alpha-tools',
+    description: 'Dashboard utilities',
+    language: 'TypeScript',
+    stargazers_count: 20,
+    forks_count: 4,
+    updated_at: '2026-06-01T00:00:00Z',
+  },
+  {
+    id: 2,
+    name: 'api-client',
+    html_url: 'https://github.com/octocat/api-client',
+    description: 'REST API client',
+    language: 'JavaScript',
+    stargazers_count: 5,
+    forks_count: 2,
+    updated_at: '2026-06-08T00:00:00Z',
+  },
+  {
+    id: 3,
+    name: 'zeta-updated',
+    html_url: 'https://github.com/octocat/zeta-updated',
+    description: null,
+    language: 'TypeScript',
+    stargazers_count: 10,
+    forks_count: 1,
+    updated_at: '2026-06-11T00:00:00Z',
+  },
+]
 
 function deferred<T>() {
   let resolve!: (value: T) => void
@@ -36,6 +58,21 @@ function deferred<T>() {
   })
 
   return { promise, resolve }
+}
+
+async function searchForOctocat(user = userEvent.setup()) {
+  render(<App />)
+
+  await user.type(screen.getByLabelText(/github username/i), 'octocat')
+  await user.click(screen.getByRole('button', { name: /explore repositories/i }))
+
+  return user
+}
+
+function visibleRepositoryNames() {
+  return screen
+    .getAllByRole('article')
+    .map((article) => article.querySelector('h3')?.textContent)
 }
 
 describe('App', () => {
@@ -61,23 +98,21 @@ describe('App', () => {
     ).toBeInTheDocument()
   })
 
-  it('renders successful repository search results', async () => {
-    fetchGitHubRepositoriesMock.mockResolvedValue([repository])
-    const user = userEvent.setup()
+  it('renders successful repository results as cards', async () => {
+    fetchGitHubRepositoriesMock.mockResolvedValue(repositories)
 
-    render(<App />)
-
-    await user.type(screen.getByLabelText(/github username/i), ' octocat ')
-    await user.click(screen.getByRole('button', { name: /explore repositories/i }))
+    await searchForOctocat()
 
     expect(
       await screen.findByRole('heading', {
-        name: /octocat has 1 public repositories/i,
+        name: /octocat has 3 public repositories/i,
       }),
     ).toBeInTheDocument()
-    expect(screen.getByText('repo-explorer')).toBeInTheDocument()
-    expect(screen.getByText('Explore public repositories')).toBeInTheDocument()
-    expect(screen.getByText(/language: typescript/i)).toBeInTheDocument()
+    expect(screen.getByText('Showing 3 repositories')).toBeInTheDocument()
+    expect(screen.getByRole('article', { name: 'alpha-tools' })).toBeInTheDocument()
+    expect(screen.getByRole('article', { name: 'api-client' })).toBeInTheDocument()
+    expect(screen.getByRole('article', { name: 'zeta-updated' })).toBeInTheDocument()
+    expect(screen.getAllByRole('link', { name: 'View repository' })).toHaveLength(3)
   })
 
   it('renders the loading state', async () => {
@@ -97,12 +132,8 @@ describe('App', () => {
 
   it('renders the empty repository state', async () => {
     fetchGitHubRepositoriesMock.mockResolvedValue([])
-    const user = userEvent.setup()
 
-    render(<App />)
-
-    await user.type(screen.getByLabelText(/github username/i), 'octocat')
-    await user.click(screen.getByRole('button', { name: /explore repositories/i }))
+    await searchForOctocat()
 
     expect(
       await screen.findByText(
@@ -111,8 +142,108 @@ describe('App', () => {
     ).toBeInTheDocument()
   })
 
+  it('narrows results with local repository name search', async () => {
+    fetchGitHubRepositoriesMock.mockResolvedValue(repositories)
+    const user = await searchForOctocat()
+    await screen.findByRole('article', { name: 'alpha-tools' })
+
+    await user.type(screen.getByLabelText('Search repositories'), 'api')
+
+    expect(screen.getByText('Showing 1 of 3 repositories')).toBeInTheDocument()
+    expect(screen.getByRole('article', { name: 'api-client' })).toBeInTheDocument()
+    expect(screen.queryByRole('article', { name: 'alpha-tools' })).not.toBeInTheDocument()
+  })
+
+  it('narrows results with local description search', async () => {
+    fetchGitHubRepositoriesMock.mockResolvedValue(repositories)
+    const user = await searchForOctocat()
+    await screen.findByRole('article', { name: 'alpha-tools' })
+
+    await user.type(screen.getByLabelText('Search repositories'), 'dashboard')
+
+    expect(screen.getByRole('article', { name: 'alpha-tools' })).toBeInTheDocument()
+    expect(screen.queryByRole('article', { name: 'api-client' })).not.toBeInTheDocument()
+  })
+
+  it('narrows results with local language filtering', async () => {
+    fetchGitHubRepositoriesMock.mockResolvedValue(repositories)
+    const user = await searchForOctocat()
+    await screen.findByRole('article', { name: 'alpha-tools' })
+
+    await user.selectOptions(screen.getByLabelText('Language'), 'JavaScript')
+
+    expect(screen.getByText('Showing 1 of 3 repositories')).toBeInTheDocument()
+    expect(screen.getByRole('article', { name: 'api-client' })).toBeInTheDocument()
+    expect(screen.queryByRole('article', { name: 'zeta-updated' })).not.toBeInTheDocument()
+  })
+
+  it('sorts visible repositories by star count', async () => {
+    fetchGitHubRepositoriesMock.mockResolvedValue(repositories)
+    const user = await searchForOctocat()
+    await screen.findByRole('article', { name: 'alpha-tools' })
+
+    await user.selectOptions(screen.getByLabelText('Sort by'), 'stars')
+
+    expect(visibleRepositoryNames()).toEqual([
+      'alpha-tools',
+      'zeta-updated',
+      'api-client',
+    ])
+  })
+
+  it('clears filters and restores results', async () => {
+    fetchGitHubRepositoriesMock.mockResolvedValue(repositories)
+    const user = await searchForOctocat()
+    await screen.findByRole('article', { name: 'alpha-tools' })
+
+    await user.type(screen.getByLabelText('Search repositories'), 'api')
+    await user.click(screen.getByRole('button', { name: 'Clear filters' }))
+
+    expect(screen.getByText('Showing 3 repositories')).toBeInTheDocument()
+    expect(screen.getAllByRole('article')).toHaveLength(3)
+  })
+
+  it('shows a no-match filter state', async () => {
+    fetchGitHubRepositoriesMock.mockResolvedValue(repositories)
+    const user = await searchForOctocat()
+    await screen.findByRole('article', { name: 'alpha-tools' })
+
+    await user.type(screen.getByLabelText('Search repositories'), 'does-not-match')
+
+    expect(
+      screen.getByRole('heading', { name: 'No repositories match your filters.' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText(/adjust your search or clear the filters/i),
+    ).toBeInTheDocument()
+  })
+
+  it('clears filters from the no-match state', async () => {
+    fetchGitHubRepositoriesMock.mockResolvedValue(repositories)
+    const user = await searchForOctocat()
+    await screen.findByRole('article', { name: 'alpha-tools' })
+
+    await user.type(screen.getByLabelText('Search repositories'), 'does-not-match')
+    await user.click(screen.getAllByRole('button', { name: 'Clear filters' })[1])
+
+    expect(screen.getByText('Showing 3 repositories')).toBeInTheDocument()
+    expect(screen.getAllByRole('article')).toHaveLength(3)
+  })
+
+  it('does not trigger additional API requests for local filter changes', async () => {
+    fetchGitHubRepositoriesMock.mockResolvedValue(repositories)
+    const user = await searchForOctocat()
+    await screen.findByRole('article', { name: 'alpha-tools' })
+
+    await user.type(screen.getByLabelText('Search repositories'), 'api')
+    await user.selectOptions(screen.getByLabelText('Language'), 'JavaScript')
+    await user.selectOptions(screen.getByLabelText('Sort by'), 'stars')
+
+    expect(fetchGitHubRepositoriesMock).toHaveBeenCalledTimes(1)
+  })
+
   it('renders the not-found error and updates terminal metadata', async () => {
-    fetchGitHubRepositoriesMock.mockResolvedValueOnce([repository])
+    fetchGitHubRepositoriesMock.mockResolvedValueOnce([repositories[0]])
     fetchGitHubRepositoriesMock.mockRejectedValueOnce(new GitHubApiError('not-found'))
     const user = userEvent.setup()
 
@@ -123,7 +254,7 @@ describe('App', () => {
 
     await user.type(input, 'octocat')
     await user.click(button)
-    await screen.findByText('repo-explorer')
+    await screen.findByRole('article', { name: 'alpha-tools' })
 
     await user.clear(input)
     await user.type(input, 'missing-user')
@@ -138,7 +269,7 @@ describe('App', () => {
   })
 
   it('resets terminal profile and shows empty username supporting text', async () => {
-    fetchGitHubRepositoriesMock.mockResolvedValueOnce([repository])
+    fetchGitHubRepositoriesMock.mockResolvedValueOnce([repositories[0]])
     fetchGitHubRepositoriesMock.mockRejectedValueOnce(
       new GitHubApiError('empty-username'),
     )
@@ -151,7 +282,7 @@ describe('App', () => {
 
     await user.type(input, 'octocat')
     await user.click(button)
-    await screen.findByText('repo-explorer')
+    await screen.findByRole('article', { name: 'alpha-tools' })
 
     await user.clear(input)
     await user.click(button)
@@ -215,17 +346,13 @@ describe('App', () => {
   })
 
   it('renders repository external link attributes', async () => {
-    fetchGitHubRepositoriesMock.mockResolvedValue([repository])
-    const user = userEvent.setup()
+    fetchGitHubRepositoriesMock.mockResolvedValue([repositories[0]])
 
-    render(<App />)
+    await searchForOctocat()
 
-    await user.type(screen.getByLabelText(/github username/i), 'octocat')
-    await user.click(screen.getByRole('button', { name: /explore repositories/i }))
+    const link = await screen.findByRole('link', { name: 'View repository' })
 
-    const link = await screen.findByRole('link', { name: /open repository/i })
-
-    expect(link).toHaveAttribute('href', repository.html_url)
+    expect(link).toHaveAttribute('href', repositories[0].html_url)
     expect(link).toHaveAttribute('target', '_blank')
     expect(link).toHaveAttribute('rel', 'noreferrer')
   })

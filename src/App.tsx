@@ -1,10 +1,21 @@
 import { type FormEvent, useState } from 'react'
 
+import { RepositoryCard } from './components/RepositoryCard/RepositoryCard'
+import { RepositoryFilters } from './components/RepositoryFilters/RepositoryFilters'
 import { useGitHubRepositories } from './hooks/useGitHubRepositories'
+import {
+  filterAndSortRepositories,
+  getAvailableLanguages,
+  type RepositorySortOption,
+} from './utils/repositoryFilters'
 import './App.css'
 
 function App() {
   const [username, setUsername] = useState('')
+  const [repositorySearchTerm, setRepositorySearchTerm] = useState('')
+  const [selectedLanguage, setSelectedLanguage] = useState('')
+  const [sortOption, setSortOption] =
+    useState<RepositorySortOption>('updated')
   const {
     repositories,
     isLoading,
@@ -13,13 +24,31 @@ function App() {
     searchRepositories,
   } = useGitHubRepositories()
 
+  const availableLanguages = getAvailableLanguages(repositories)
+  const filteredRepositories = filterAndSortRepositories(
+    repositories,
+    repositorySearchTerm,
+    selectedLanguage,
+    sortOption,
+  )
+  const resultsSummary =
+    filteredRepositories.length === repositories.length
+      ? `Showing ${repositories.length} repositories`
+      : `Showing ${filteredRepositories.length} of ${repositories.length} repositories`
   const errorSupportingText =
     error?.code === 'empty-username'
       ? 'Type a username and submit the form to continue.'
       : 'Review the username or try again when GitHub is available.'
 
+  function clearRepositoryFilters() {
+    setRepositorySearchTerm('')
+    setSelectedLanguage('')
+    setSortOption('updated')
+  }
+
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    clearRepositoryFilters()
     void searchRepositories(username.trim())
   }
 
@@ -104,29 +133,40 @@ status: ${error ? error.code : 'ready'}`}</code>
               <h2 id="empty-state-title">
                 {searchedUsername} has {repositories.length} public repositories.
               </h2>
-              <ul className="repository-list" aria-label="Repositories">
-                {repositories.map((repository) => (
-                  <li key={repository.id}>
-                    <div>
-                      <h3>{repository.name}</h3>
-                      <p>
-                        {repository.description ||
-                          'No repository description available.'}
-                      </p>
-                      <span>
-                        Language: {repository.language || 'Not specified'}
-                      </span>
-                    </div>
-                    <a
-                      href={repository.html_url}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      Open repository
-                    </a>
-                  </li>
-                ))}
-              </ul>
+
+              <RepositoryFilters
+                searchTerm={repositorySearchTerm}
+                selectedLanguage={selectedLanguage}
+                sortOption={sortOption}
+                languages={availableLanguages}
+                onSearchTermChange={setRepositorySearchTerm}
+                onLanguageChange={setSelectedLanguage}
+                onSortOptionChange={setSortOption}
+                onClearFilters={clearRepositoryFilters}
+              />
+
+              <p className="results-summary">{resultsSummary}</p>
+
+              {filteredRepositories.length > 0 ? (
+                <ul className="repository-grid" aria-label="Repositories">
+                  {filteredRepositories.map((repository) => (
+                    <li key={repository.id}>
+                      <RepositoryCard repository={repository} />
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <div className="no-filter-matches">
+                  <h3>No repositories match your filters.</h3>
+                  <p>
+                    Adjust your search or clear the filters to see more
+                    repositories.
+                  </p>
+                  <button type="button" onClick={clearRepositoryFilters}>
+                    Clear filters
+                  </button>
+                </div>
+              )}
             </div>
           ) : searchedUsername ? (
             <div>
