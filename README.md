@@ -21,6 +21,16 @@ REST API.
 - GitHub Actions CI.
 - Docker support with Nginx.
 
+## Screenshots
+
+### Initial state
+
+![GitHub Repository Explorer initial state](docs/screenshots/initial-state.png)
+
+### Repository results
+
+![GitHub Repository Explorer repository results](docs/screenshots/repository-results.png)
+
 ## Technology Stack
 
 - React
