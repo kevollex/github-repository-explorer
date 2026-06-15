@@ -6,6 +6,8 @@ GitHub Repository Explorer is a responsive React and TypeScript frontend
 application for exploring a GitHub user's public repositories through the GitHub
 REST API.
 
+Live demo: https://kevollex.github.io/github-repository-explorer/
+
 ## Features
 
 - GitHub username search.
